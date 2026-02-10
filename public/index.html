@@ -32,6 +32,7 @@
   <div id="status-bar" class="status-bar">
     <span id="hand-status" class="badge" data-active="false">No hand</span>
     <span id="mode-status" class="badge badge--mode" data-active="false">Write OFF</span>
+    <span id="draw-mode-status" class="badge badge--draw-mode" data-active="false">Draw OFF</span>
     <span id="gesture-status" class="badge" data-state="idle">Idle</span>
   </div>
 
@@ -42,10 +43,11 @@
   <div id="help-tooltip" class="help-tooltip">
     <button class="help-toggle" aria-label="Toggle help">?</button>
     <div class="help-content">
-      <p><strong>Left hand open</strong> — Toggle write mode</p>
+      <p><strong>Left hand open palm</strong> — Toggle write mode</p>
+      <p><strong>Left index finger</strong> — Toggle draw mode</p>
       <p><strong>Left hand fist</strong> — Clear canvas</p>
-      <p><strong>Right index up</strong> — Draw (when write ON)</p>
-      <p><strong>Right index down</strong> — Stop stroke</p>
+      <p><strong>Right index up</strong> — Draw / shape (when mode ON)</p>
+      <p><strong>Right index down</strong> — Stop / finalise</p>
     </div>
   </div>
 

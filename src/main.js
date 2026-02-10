@@ -2,10 +2,11 @@
  * main.js – Application entry point for air-dsa.
  *
  * Two-hand gesture model:
- *   Right hand → drawing hand (index finger up = draw, down = stop)
+ *   Right hand → drawing hand (index finger up = draw/shape, down = stop)
  *   Left hand  → control hand:
- *     - Show open palm  → toggle write mode
- *     - Make a fist     → clear canvas
+ *     - Show open palm    → toggle write mode (freehand)
+ *     - Show index finger → toggle draw mode (shapes)
+ *     - Make a fist       → clear canvas
  */
 
 import { initCamera } from './core/camera.js';
@@ -15,12 +16,15 @@ import {
   drawVideoFrame,
   clearCanvas,
   drawStroke,
+  drawPointer,
 } from './core/canvas.js';
 import { splitHands, resolveGesture } from './gestures/gestureMap.js';
 import { onLeftHandAction, resetLeftHand } from './gestures/pinch.js';
 import { createAirWriter } from './drawing/airWriter.js';
+import { drawShape } from './drawing/shapes.js';
 import { initToolbar } from './ui/toolbar.js';
 import { initIndicators } from './ui/indicators.js';
+import { LANDMARKS } from './config/constants.js';
 
 // ── DOM references ─────────────────────────────────────────────────────────
 const videoEl = document.getElementById('input-video');
@@ -39,12 +43,14 @@ const writer = createAirWriter();
 const indicators = initIndicators();
 let lastGesture = 'idle';
 let writeMode = false;
+let drawMode = false;
+let shapeStarted = false;
 
 // ── Canvas sizing ──────────────────────────────────────────────────────────
 function handleResize() {
   resizeCanvas(videoCanvas);
   resizeCanvas(drawCanvas);
-  redrawAllStrokes();
+  redrawAll();
 }
 
 window.addEventListener('resize', handleResize);
@@ -54,59 +60,112 @@ handleResize();
 onLeftHandAction((action) => {
   if (action === 'toggle') {
     writeMode = !writeMode;
-    console.log(`[main] write mode: ${writeMode ? 'ON' : 'OFF'}`);
+    drawMode = false; // mutually exclusive
+    console.log(`[main] write mode: ${writeMode ? 'ON' : 'OFF'}, draw mode: OFF`);
 
     // End any in-progress stroke when turning off.
     if (!writeMode && writer.drawing) {
       writer.endStroke();
     }
-  } else if (action === 'clear') {
-    console.log('[main] clear canvas');
-    writer.clear();
-    clearCanvas(drawCtx, drawCanvas);
+    // Cancel any in-progress shape
+    if (shapeStarted) {
+      shapeStarted = false;
+    }
+  } else if (action === 'toggleDraw') {
+    drawMode = !drawMode;
+    writeMode = false; // mutually exclusive
+    console.log(`[main] draw mode: ${drawMode ? 'ON' : 'OFF'}, write mode: OFF`);
+
+    // End any in-progress stroke
+    if (writer.drawing) {
+      writer.endStroke();
+    }
+    if (!drawMode && shapeStarted) {
+      shapeStarted = false;
+    }
+  } else if (action === 'deactivate') {
+    console.log('[main] deactivate modes');
+    if (writer.drawing) writer.endStroke();
+    if (shapeStarted) {
+      writer.endShape();
+      shapeStarted = false;
+    }
     writeMode = false;
+    drawMode = false;
   }
 
-  indicators.update({ gesture: 'idle', handDetected: true, writeMode });
+  indicators.update({ gesture: 'idle', handDetected: true, writeMode, drawMode });
 });
 
 // ── Toolbar ────────────────────────────────────────────────────────────────
 initToolbar({
   onColorChange: (c) => writer.setColor(c),
   onWidthChange: (w) => writer.setLineWidth(w),
+  onShapeSelect: (type) => writer.setShapeType(type),
+  onCellCountChange: (n) => writer.setArrayCellCount(n),
   onClear: () => {
     writer.clear();
     clearCanvas(drawCtx, drawCanvas);
     resetLeftHand();
     writeMode = false;
+    drawMode = false;
+    shapeStarted = false;
   },
   onUndo: () => {
     writer.undo();
-    clearCanvas(drawCtx, drawCanvas);
-    redrawAllStrokes();
+    redrawAll();
   },
 });
 
 // ── Redraw helper ──────────────────────────────────────────────────────────
-function redrawAllStrokes() {
+function redrawAll() {
   clearCanvas(drawCtx, drawCanvas);
   for (const stroke of writer.completedStrokes) {
     drawStroke(drawCtx, stroke.points, stroke.color, stroke.lineWidth);
+  }
+  for (const shape of writer.completedShapes) {
+    drawShape(drawCtx, shape);
   }
 }
 
+// ── Pointer helper ─────────────────────────────────────────────────────────
+function renderPointer(rightLandmarks) {
+  if (!rightLandmarks) return;
+  const rect = drawCanvas.getBoundingClientRect();
+  const tip = rightLandmarks[LANDMARKS.INDEX_TIP];
+  const x = (1 - tip.x) * rect.width;
+  const y = tip.y * rect.height;
+  drawPointer(drawCtx, x, y);
+}
+
 // ── Render loop ────────────────────────────────────────────────────────────
-function renderDrawingCanvas() {
+function renderDrawingCanvas(rightLandmarks) {
   clearCanvas(drawCtx, drawCanvas);
 
+  // Draw completed strokes
   for (const stroke of writer.completedStrokes) {
     drawStroke(drawCtx, stroke.points, stroke.color, stroke.lineWidth);
   }
 
+  // Draw completed shapes
+  for (const shape of writer.completedShapes) {
+    drawShape(drawCtx, shape);
+  }
+
+  // Draw in-progress stroke
   const current = writer.currentStroke;
   if (current.points.length > 1) {
     drawStroke(drawCtx, current.points, current.color, current.lineWidth);
   }
+
+  // Draw shape preview (rubber-band)
+  const preview = writer.currentShapePreview;
+  if (preview) {
+    drawShape(drawCtx, preview);
+  }
+
+  // Always render pointer when right hand detected
+  renderPointer(rightLandmarks);
 }
 
 // ── MediaPipe results callback ─────────────────────────────────────────────
@@ -117,14 +176,29 @@ function onHandResults(results) {
   const handDetected = !!(hands.leftLandmarks || hands.rightLandmarks);
 
   // resolveGesture processes left hand internally and returns right hand action.
-  const gesture = resolveGesture(hands, writeMode);
+  const gesture = resolveGesture(hands, writeMode, drawMode);
 
   if (gesture === 'draw') {
+    // Freehand drawing
     const rect = drawCanvas.getBoundingClientRect();
     writer.addPoint(hands.rightLandmarks, rect.width, rect.height);
+  } else if (gesture === 'shape') {
+    // Shape drawing
+    const rect = drawCanvas.getBoundingClientRect();
+    if (!shapeStarted) {
+      writer.startShape(hands.rightLandmarks, rect.width, rect.height);
+      shapeStarted = true;
+    } else {
+      writer.updateShape(hands.rightLandmarks, rect.width, rect.height);
+    }
   } else {
+    // Idle — finalize any in-progress work
     if (writer.drawing) {
       writer.endStroke();
+    }
+    if (shapeStarted) {
+      writer.endShape();
+      shapeStarted = false;
     }
   }
 
@@ -134,8 +208,8 @@ function onHandResults(results) {
 
   lastGesture = gesture;
 
-  renderDrawingCanvas();
-  indicators.update({ gesture, handDetected, writeMode });
+  renderDrawingCanvas(hands.rightLandmarks);
+  indicators.update({ gesture, handDetected, writeMode, drawMode });
 }
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────

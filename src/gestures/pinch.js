@@ -1,23 +1,25 @@
 /**
  * pinch.js – Left-hand gesture state machine.
  *
- * Tracks the left hand through three states:
+ * Tracks the left hand through four states:
  *   'absent' → hand not visible
  *   'open'   → palm open (3+ fingers extended)
- *   'closed' → fist or pinch (< 3 fingers extended)
+ *   'index'  → only index finger up (1 finger extended)
+ *   'closed' → fist (0 fingers extended)
  *
  * Actions fire on transitions:
- *   absent/closed → open  = 'toggle' (toggle write mode)
- *   open → closed         = 'clear'  (clear canvas)
+ *   absent/closed → open   = 'toggle'     (toggle write mode)
+ *   absent/closed → index  = 'toggleDraw' (toggle draw mode)
+ *   open/index → closed    = 'clear'      (clear canvas)
  *
  * Each transition requires LEFT_HAND_CONFIRM_FRAMES consecutive frames
  * in the new state to prevent noise-triggered actions.
  */
 
 import { LEFT_HAND_OPEN_MIN_FINGERS, LEFT_HAND_CONFIRM_FRAMES } from '../config/constants.js';
-import { countExtendedFingers } from './fingerState.js';
+import { countExtendedFingers, isIndexFingerUp } from './fingerState.js';
 
-/** @type {'absent' | 'open' | 'closed'} */
+/** @type {'absent' | 'open' | 'index' | 'closed'} */
 let confirmedState = 'absent';
 
 /** The state we're currently seeing but haven't confirmed yet. */
@@ -32,7 +34,7 @@ let actionCallback = null;
 /**
  * Register a callback for left-hand actions.
  *
- * @param {(action: 'toggle' | 'clear') => void} cb
+ * @param {(action: 'toggle' | 'toggleDraw' | 'clear') => void} cb
  */
 export function onLeftHandAction(cb) {
   actionCallback = cb;
@@ -42,13 +44,16 @@ export function onLeftHandAction(cb) {
  * Determine the raw state of the left hand this frame.
  *
  * @param {import('@mediapipe/hands').NormalizedLandmarkList | null} landmarks
- * @returns {'absent' | 'open' | 'closed'}
+ * @returns {'absent' | 'open' | 'index' | 'closed'}
  */
 function classifyLeftHand(landmarks) {
   if (!landmarks) return 'absent';
 
   const extended = countExtendedFingers(landmarks);
-  return extended >= LEFT_HAND_OPEN_MIN_FINGERS ? 'open' : 'closed';
+
+  if (extended >= LEFT_HAND_OPEN_MIN_FINGERS) return 'open';
+  if (isIndexFingerUp(landmarks) && extended <= 1) return 'index';
+  return 'closed';
 }
 
 /**
@@ -77,14 +82,19 @@ export function processLeftHand(landmarks) {
 
     if (!actionCallback) return;
 
-    // absent/closed → open  = toggle write mode
-    if ((prev === 'absent' || prev === 'closed') && confirmedState === 'open') {
+    // → open = toggle write mode (from absent, closed, or index)
+    if ((prev === 'absent' || prev === 'closed' || prev === 'index') && confirmedState === 'open') {
       actionCallback('toggle');
     }
 
-    // open → closed = clear canvas
-    if (prev === 'open' && confirmedState === 'closed') {
-      actionCallback('clear');
+    // → index = toggle draw mode (from absent, closed, or open)
+    if ((prev === 'absent' || prev === 'closed' || prev === 'open') && confirmedState === 'index') {
+      actionCallback('toggleDraw');
+    }
+
+    // → closed = deactivate modes (no clearing via gesture)
+    if (confirmedState === 'closed' && (prev === 'open' || prev === 'index')) {
+      actionCallback('deactivate');
     }
   }
 }

@@ -66,6 +66,25 @@ export const DRAW = {
   MIN_POINT_DISTANCE: 2,
 };
 
+// ── Shape types ────────────────────────────────────────────────────────────
+export const SHAPE_TYPES = {
+  LINE: 'line',
+  ARROW: 'arrow',
+  ARROW_LINE: 'arrow_line',
+  RECTANGLE: 'rectangle',
+  ARRAY_BOX: 'array_box',
+};
+
+export const DEFAULT_ARRAY_CELLS = 5;
+
+// ── Pointer cursor ─────────────────────────────────────────────────────────
+export const POINTER = {
+  RADIUS: 8,
+  FILL: 'rgba(233, 69, 96, 0.6)',
+  STROKE: '#e94560',
+  STROKE_WIDTH: 2,
+};
+
 // ── UI ─────────────────────────────────────────────────────────────────────
 export const COLORS = [
   '#1a1a2e',

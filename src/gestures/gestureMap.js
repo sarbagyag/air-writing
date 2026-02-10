@@ -1,8 +1,8 @@
 /**
  * gestureMap.js – Two-hand gesture resolver.
  *
- * Right hand → drawing (index finger up when write mode ON)
- * Left hand  → control (open palm = toggle, fist = clear)
+ * Right hand → drawing (index finger up when write mode ON) or shapes (draw mode ON)
+ * Left hand  → control (open palm = toggle write, index = toggle draw, fist = clear)
  *
  * NOTE: MediaPipe labels hands from the camera's perspective.
  * With a front-facing camera, the user's right hand is labelled "Left"
@@ -13,7 +13,7 @@ import { isIndexFingerUp } from './fingerState.js';
 import { processLeftHand } from './pinch.js';
 
 /**
- * @typedef {'draw' | 'idle'} GestureAction
+ * @typedef {'draw' | 'shape' | 'idle'} GestureAction
  */
 
 /**
@@ -52,13 +52,19 @@ export function splitHands(results) {
  *
  * @param {{ leftLandmarks: object | null, rightLandmarks: object | null }} hands
  * @param {boolean} writeMode
+ * @param {boolean} drawMode
  * @returns {GestureAction}
  */
-export function resolveGesture({ leftLandmarks, rightLandmarks }, writeMode) {
+export function resolveGesture({ leftLandmarks, rightLandmarks }, writeMode, drawMode) {
   // Always process left hand state machine (handles toggle/clear internally).
   processLeftHand(leftLandmarks);
 
-  // Right hand only draws when write mode is on and index finger is raised.
+  // Draw mode: right hand index up = shape action
+  if (drawMode && rightLandmarks && isIndexFingerUp(rightLandmarks)) {
+    return 'shape';
+  }
+
+  // Write mode: right hand index up = freehand draw
   if (writeMode && rightLandmarks && isIndexFingerUp(rightLandmarks)) {
     return 'draw';
   }

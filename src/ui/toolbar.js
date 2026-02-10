@@ -1,8 +1,16 @@
 /**
- * toolbar.js – Builds the floating toolbar for colour / width selection and actions.
+ * toolbar.js – Builds the floating toolbar for colour / width / shape selection and actions.
  */
 
-import { COLORS, LINE_WIDTHS } from '../config/constants.js';
+import { COLORS, LINE_WIDTHS, SHAPE_TYPES } from '../config/constants.js';
+
+const SHAPE_BUTTONS = [
+  { type: SHAPE_TYPES.RECTANGLE, label: '▭ Rect' },
+  { type: SHAPE_TYPES.ARRAY_BOX, label: '▦ Array' },
+  { type: SHAPE_TYPES.LINE, label: '─ Line' },
+  { type: SHAPE_TYPES.ARROW, label: '➤ Arrow' },
+  { type: SHAPE_TYPES.ARROW_LINE, label: '↔ Both' },
+];
 
 /**
  * Initialise the toolbar and wire up callbacks.
@@ -12,8 +20,10 @@ import { COLORS, LINE_WIDTHS } from '../config/constants.js';
  * @param {(width: number) => void} opts.onWidthChange
  * @param {() => void} opts.onClear
  * @param {() => void} opts.onUndo
+ * @param {(type: string) => void} opts.onShapeSelect
+ * @param {(n: number) => void} opts.onCellCountChange
  */
-export function initToolbar({ onColorChange, onWidthChange, onClear, onUndo }) {
+export function initToolbar({ onColorChange, onWidthChange, onClear, onUndo, onShapeSelect, onCellCountChange }) {
   const toolbar = document.getElementById('toolbar');
   if (!toolbar) return;
 
@@ -54,6 +64,43 @@ export function initToolbar({ onColorChange, onWidthChange, onClear, onUndo }) {
   });
 
   toolbar.appendChild(widthGroup);
+
+  // ── Shape buttons ──────────────────────────────────────────────────────
+  const shapeGroup = document.createElement('div');
+  shapeGroup.className = 'toolbar-group';
+
+  SHAPE_BUTTONS.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'shape-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = s.label;
+    btn.setAttribute('aria-label', `Shape: ${s.type}`);
+    btn.addEventListener('click', () => {
+      shapeGroup.querySelectorAll('.shape-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      onShapeSelect(s.type);
+
+      // Show/hide cell count input
+      cellCountInput.style.display = s.type === SHAPE_TYPES.ARRAY_BOX ? 'inline-block' : 'none';
+    });
+    shapeGroup.appendChild(btn);
+  });
+
+  // Cell count input (for Array Box)
+  const cellCountInput = document.createElement('input');
+  cellCountInput.type = 'number';
+  cellCountInput.className = 'cell-count-input';
+  cellCountInput.min = '1';
+  cellCountInput.max = '20';
+  cellCountInput.value = '5';
+  cellCountInput.title = 'Array cells';
+  cellCountInput.style.display = 'none'; // hidden until Array Box selected
+  cellCountInput.addEventListener('change', () => {
+    const n = parseInt(cellCountInput.value, 10);
+    if (n >= 1 && n <= 20) onCellCountChange(n);
+  });
+  shapeGroup.appendChild(cellCountInput);
+
+  toolbar.appendChild(shapeGroup);
 
   // ── Action buttons ─────────────────────────────────────────────────────
   const actionGroup = document.createElement('div');

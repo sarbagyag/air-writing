@@ -123,10 +123,27 @@ html, body {
   color: #666;
 }
 
+.badge--draw-mode[data-active="true"] {
+  background: rgba(233, 69, 96, 0.25);
+  color: #e94560;
+  border-color: rgba(233, 69, 96, 0.4);
+}
+
+.badge--draw-mode[data-active="false"] {
+  background: rgba(255, 255, 255, 0.05);
+  color: #666;
+}
+
 .badge[data-state="draw"] {
   background: rgba(233, 69, 96, 0.2);
   color: #e94560;
   border-color: rgba(233, 69, 96, 0.3);
+}
+
+.badge[data-state="shape"] {
+  background: rgba(139, 92, 246, 0.2);
+  color: #a78bfa;
+  border-color: rgba(139, 92, 246, 0.3);
 }
 
 .badge[data-state="clear"] {
@@ -195,6 +212,46 @@ html, body {
   color: #fff;
 }
 
+/* Shape buttons */
+.shape-btn {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  color: #ccc;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.shape-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.shape-btn.active {
+  background: rgba(139, 92, 246, 0.25);
+  color: #a78bfa;
+  border-color: rgba(139, 92, 246, 0.4);
+}
+
+/* Cell count input (Array Box) */
+.cell-count-input {
+  width: 40px;
+  padding: 0.2rem 0.3rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f0f0f0;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.cell-count-input:focus {
+  outline: none;
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
 /* Action buttons */
 .action-btn {
   padding: 0.35rem 0.8rem;
@@ -251,7 +308,7 @@ html, body {
   position: absolute;
   bottom: 2.8rem;
   right: 0;
-  width: 240px;
+  width: 260px;
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
   background: rgba(20, 20, 30, 0.92);

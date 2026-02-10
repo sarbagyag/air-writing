@@ -6,6 +6,8 @@
  *   2. **Drawing canvas** – transparent overlay where air-writing strokes appear.
  */
 
+import { POINTER } from '../config/constants.js';
+
 /**
  * Resize a canvas to match its CSS pixel size (accounts for devicePixelRatio).
  * Call this on window resize.
@@ -78,6 +80,25 @@ export function drawStroke(ctx, points, color, lineWidth) {
   // Draw to the last point.
   const last = points[points.length - 1];
   ctx.lineTo(last.x, last.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draw a pointer dot at the given canvas coordinates.
+ *
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ */
+export function drawPointer(ctx, x, y) {
+  ctx.save();
+  ctx.fillStyle = POINTER.FILL;
+  ctx.strokeStyle = POINTER.STROKE;
+  ctx.lineWidth = POINTER.STROKE_WIDTH;
+  ctx.beginPath();
+  ctx.arc(x, y, POINTER.RADIUS, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
   ctx.restore();
 }

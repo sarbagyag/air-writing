@@ -1,43 +1,51 @@
 /**
- * airWriter.js – Manages stroke state for air writing.
+ * airWriter.js – Manages stroke and shape state for air writing.
  *
- * Keeps a list of completed strokes and the current in-progress stroke.
- * Each stroke stores its own colour / width so undo and replay are possible.
+ * Keeps a list of completed strokes, shapes, and the current in-progress items.
+ * Each stroke/shape stores its own colour / width so undo and replay are possible.
+ * Unified undo via a history array tracking insertion order.
  */
 
-import { DRAW, LANDMARKS } from '../config/constants.js';
+import { DRAW, LANDMARKS, SHAPE_TYPES, DEFAULT_ARRAY_CELLS } from '../config/constants.js';
 import { createSmoother } from './smoothing.js';
 
 /**
  * @typedef {{ points: {x:number,y:number}[], color: string, lineWidth: number }} Stroke
+ * @typedef {{ type: string, start: {x,y}, end: {x,y}, color: string, lineWidth: number, cellCount?: number }} Shape
  */
 
 /**
  * Create an AirWriter instance.
  *
- * @returns {object} Public API for stroke management.
+ * @returns {object} Public API for stroke and shape management.
  */
 export function createAirWriter() {
   /** @type {Stroke[]} */
   let strokes = [];
 
+  /** @type {Shape[]} */
+  let shapes = [];
+
   /** @type {{x:number,y:number}[]} */
   let currentPoints = [];
+
+  /** @type {Shape | null} */
+  let currentShape = null;
+
+  /** @type {Array<{kind: 'stroke' | 'shape', index: number}>} */
+  let history = [];
 
   let isDrawing = false;
   let color = DRAW.COLOR;
   let lineWidth = DRAW.LINE_WIDTH;
+  let selectedShapeType = SHAPE_TYPES.RECTANGLE;
+  let arrayCellCount = DEFAULT_ARRAY_CELLS;
 
   const smoother = createSmoother();
 
   /**
    * Convert a normalised MediaPipe landmark to canvas-pixel coordinates.
    * The x-axis is mirrored because the video feed is flipped.
-   *
-   * @param {import('@mediapipe/hands').NormalizedLandmarkList} landmarks
-   * @param {number} canvasW – CSS width of the drawing canvas.
-   * @param {number} canvasH – CSS height of the drawing canvas.
-   * @returns {{x: number, y: number}}
    */
   function landmarkToCanvas(landmarks, canvasW, canvasH) {
     const tip = landmarks[LANDMARKS.INDEX_TIP];
@@ -78,23 +86,44 @@ export function createAirWriter() {
           color,
           lineWidth,
         });
+        history.push({ kind: 'stroke', index: strokes.length - 1 });
       }
       currentPoints = [];
       isDrawing = false;
       smoother.reset();
     },
 
-    /** Clear all strokes. */
+    /** Clear all strokes and shapes. */
     clear() {
       strokes = [];
+      shapes = [];
       currentPoints = [];
+      currentShape = null;
+      history = [];
       isDrawing = false;
       smoother.reset();
     },
 
-    /** Undo the last completed stroke. */
+    /** Undo the last completed stroke or shape. */
     undo() {
-      strokes.pop();
+      if (history.length === 0) return;
+      const last = history.pop();
+      if (last.kind === 'stroke') {
+        strokes.splice(last.index, 1);
+        // Re-index remaining stroke history entries
+        for (const entry of history) {
+          if (entry.kind === 'stroke' && entry.index > last.index) {
+            entry.index--;
+          }
+        }
+      } else {
+        shapes.splice(last.index, 1);
+        for (const entry of history) {
+          if (entry.kind === 'shape' && entry.index > last.index) {
+            entry.index--;
+          }
+        }
+      }
     },
 
     /** Set the active drawing colour. */
@@ -105,6 +134,43 @@ export function createAirWriter() {
     /** Set the active line width. */
     setLineWidth(w) {
       lineWidth = w;
+    },
+
+    /** Set the selected shape type for draw mode. */
+    setShapeType(type) {
+      selectedShapeType = type;
+    },
+
+    /** Set the cell count for array box shapes. */
+    setArrayCellCount(n) {
+      arrayCellCount = Math.max(1, Math.floor(n));
+    },
+
+    /** Begin a new shape at the current landmark position. */
+    startShape(landmarks, canvasW, canvasH) {
+      const pt = landmarkToCanvas(landmarks, canvasW, canvasH);
+      currentShape = {
+        type: selectedShapeType,
+        start: pt,
+        end: pt,
+        color,
+        lineWidth,
+        cellCount: arrayCellCount,
+      };
+    },
+
+    /** Update the end point of the in-progress shape (rubber-band preview). */
+    updateShape(landmarks, canvasW, canvasH) {
+      if (!currentShape) return;
+      currentShape.end = landmarkToCanvas(landmarks, canvasW, canvasH);
+    },
+
+    /** Finalise the current shape and add it to the shapes list. */
+    endShape() {
+      if (!currentShape) return;
+      shapes.push({ ...currentShape });
+      history.push({ kind: 'shape', index: shapes.length - 1 });
+      currentShape = null;
     },
 
     /** Whether a stroke is currently in progress. */
@@ -120,6 +186,21 @@ export function createAirWriter() {
     /** The in-progress points. */
     get currentStroke() {
       return { points: currentPoints, color, lineWidth };
+    },
+
+    /** Read-only access to completed shapes. */
+    get completedShapes() {
+      return shapes;
+    },
+
+    /** The in-progress shape (for rubber-band preview), or null. */
+    get currentShapePreview() {
+      return currentShape;
+    },
+
+    /** The currently selected shape type. */
+    get selectedShape() {
+      return selectedShapeType;
     },
 
     /** Active drawing colour. */
