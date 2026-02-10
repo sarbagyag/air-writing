@@ -1,0 +1,271 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Air DSA – Main Stylesheet
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Reset & base ───────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #0a0a0a;
+  color: #f0f0f0;
+}
+
+/* ── Canvas layers ──────────────────────────────────────────────────────── */
+.layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.video-layer {
+  z-index: 1;
+  opacity: 0.25;
+}
+
+.draw-layer {
+  z-index: 2;
+}
+
+/* ── Loading overlay ────────────────────────────────────────────────────── */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a0a;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-content {
+  text-align: center;
+}
+
+.loading-title {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+  background: linear-gradient(135deg, #e94560, #f5a623);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.loading-subtitle {
+  font-size: 1rem;
+  color: #888;
+  margin-bottom: 1.5rem;
+}
+
+.loading-status {
+  font-size: 0.9rem;
+  color: #aaa;
+}
+
+/* ── Status bar ─────────────────────────────────────────────────────────── */
+.status-bar {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.badge {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: background 0.2s, color 0.2s;
+}
+
+.badge[data-active="true"] {
+  background: rgba(22, 199, 154, 0.2);
+  color: #16c79a;
+  border-color: rgba(22, 199, 154, 0.3);
+}
+
+.badge--mode[data-active="true"] {
+  background: rgba(139, 92, 246, 0.25);
+  color: #a78bfa;
+  border-color: rgba(139, 92, 246, 0.4);
+}
+
+.badge--mode[data-active="false"] {
+  background: rgba(255, 255, 255, 0.05);
+  color: #666;
+}
+
+.badge[data-state="draw"] {
+  background: rgba(233, 69, 96, 0.2);
+  color: #e94560;
+  border-color: rgba(233, 69, 96, 0.3);
+}
+
+.badge[data-state="clear"] {
+  background: rgba(245, 166, 35, 0.2);
+  color: #f5a623;
+  border-color: rgba(245, 166, 35, 0.3);
+}
+
+/* ── Toolbar ────────────────────────────────────────────────────────────── */
+.toolbar {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 1rem;
+  background: rgba(20, 20, 30, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Colour swatches */
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.color-swatch:hover {
+  transform: scale(1.15);
+}
+
+.color-swatch.active {
+  border-color: #fff;
+  transform: scale(1.15);
+}
+
+/* Width buttons */
+.width-btn {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  color: #ccc;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.width-btn:hover,
+.width-btn.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+/* Action buttons */
+.action-btn {
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  color: #ccc;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.action-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.action-btn--danger:hover {
+  background: rgba(233, 69, 96, 0.25);
+  color: #e94560;
+  border-color: rgba(233, 69, 96, 0.4);
+}
+
+/* ── Help tooltip ───────────────────────────────────────────────────────── */
+.help-tooltip {
+  position: fixed;
+  bottom: 5rem;
+  right: 1.5rem;
+  z-index: 10;
+}
+
+.help-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(20, 20, 30, 0.85);
+  backdrop-filter: blur(8px);
+  color: #aaa;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.help-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.help-content {
+  display: none;
+  position: absolute;
+  bottom: 2.8rem;
+  right: 0;
+  width: 240px;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(20, 20, 30, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.help-content p {
+  margin-bottom: 0.25rem;
+}
+
+.help-tooltip:hover .help-content,
+.help-tooltip:focus-within .help-content {
+  display: block;
+}

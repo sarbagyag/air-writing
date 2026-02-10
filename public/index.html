@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Air DSA – Nepali Air Writing for Data Structures</title>
+  <link rel="icon" href="favicon.ico" />
+  <link rel="stylesheet" href="../styles/main.css" />
+
+  <!-- MediaPipe Hands (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"
+          crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- Loading overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-content">
+      <h1 class="loading-title">Air DSA</h1>
+      <p class="loading-subtitle">Nepali-first DSA Teaching Tool</p>
+      <p id="loading-status" class="loading-status">Initialising...</p>
+    </div>
+  </div>
+
+  <!-- Hidden video element (camera feed source) -->
+  <video id="input-video" playsinline style="display:none;"></video>
+
+  <!-- Canvas layers -->
+  <canvas id="video-canvas" class="layer video-layer"></canvas>
+  <canvas id="draw-canvas" class="layer draw-layer"></canvas>
+
+  <!-- Status indicators -->
+  <div id="status-bar" class="status-bar">
+    <span id="hand-status" class="badge" data-active="false">No hand</span>
+    <span id="mode-status" class="badge badge--mode" data-active="false">Write OFF</span>
+    <span id="gesture-status" class="badge" data-state="idle">Idle</span>
+  </div>
+
+  <!-- Toolbar (populated by JS) -->
+  <div id="toolbar" class="toolbar"></div>
+
+  <!-- Gesture help tooltip -->
+  <div id="help-tooltip" class="help-tooltip">
+    <button class="help-toggle" aria-label="Toggle help">?</button>
+    <div class="help-content">
+      <p><strong>Left hand open</strong> — Toggle write mode</p>
+      <p><strong>Left hand fist</strong> — Clear canvas</p>
+      <p><strong>Right index up</strong> — Draw (when write ON)</p>
+      <p><strong>Right index down</strong> — Stop stroke</p>
+    </div>
+  </div>
+
+  <!-- App entry point (ES module) -->
+  <script type="module" src="../src/main.js"></script>
+</body>
+</html>

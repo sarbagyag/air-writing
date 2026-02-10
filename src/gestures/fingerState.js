@@ -1,0 +1,54 @@
+/**
+ * fingerState.js – Detect whether individual fingers are extended or curled.
+ *
+ * The core heuristic: a finger is "up" when its TIP landmark has a lower y
+ * value (higher on screen) than its PIP (proximal interphalangeal) joint,
+ * with a configurable margin to avoid jitter.
+ */
+
+import { LANDMARKS, FINGER_UP_MARGIN } from '../config/constants.js';
+
+/**
+ * Check if the index finger is extended.
+ *
+ * @param {import('@mediapipe/hands').NormalizedLandmarkList} landmarks
+ * @returns {boolean}
+ */
+export function isIndexFingerUp(landmarks) {
+  if (!landmarks || landmarks.length === 0) return false;
+
+  const tip = landmarks[LANDMARKS.INDEX_TIP];
+  const pip = landmarks[LANDMARKS.INDEX_PIP];
+  if (!tip || !pip) return false;
+
+  return tip.y < pip.y - FINGER_UP_MARGIN;
+}
+
+/**
+ * Count how many of the four main fingers (index, middle, ring, pinky)
+ * are extended. Used to distinguish open palm from fist on the left hand.
+ *
+ * @param {import('@mediapipe/hands').NormalizedLandmarkList} landmarks
+ * @returns {number} 0–4
+ */
+export function countExtendedFingers(landmarks) {
+  if (!landmarks || landmarks.length === 0) return 0;
+
+  const pairs = [
+    [LANDMARKS.INDEX_TIP, LANDMARKS.INDEX_PIP],
+    [LANDMARKS.MIDDLE_TIP, LANDMARKS.MIDDLE_PIP],
+    [LANDMARKS.RING_TIP, LANDMARKS.RING_PIP],
+    [LANDMARKS.PINKY_TIP, LANDMARKS.PINKY_PIP],
+  ];
+
+  let count = 0;
+  for (const [tipIdx, pipIdx] of pairs) {
+    const tip = landmarks[tipIdx];
+    const pip = landmarks[pipIdx];
+    if (tip && pip && tip.y < pip.y - FINGER_UP_MARGIN) {
+      count++;
+    }
+  }
+
+  return count;
+}

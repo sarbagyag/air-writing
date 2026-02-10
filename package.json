@@ -1,0 +1,12 @@
+{
+  "name": "air-dsa",
+  "version": "1.0.0",
+  "description": "Air writing tool for teaching Data Structures and Algorithms in Nepali",
+  "private": true,
+  "scripts": {
+    "start": "npx serve . -l 3000 --cors",
+    "dev": "npx serve . -l 3000 --cors"
+  },
+  "keywords": ["mediapipe", "air-writing", "dsa", "nepali", "education"],
+  "license": "MIT"
+}
