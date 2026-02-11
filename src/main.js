@@ -20,6 +20,7 @@ import {
   drawEraserPointer,
 } from './core/canvas.js';
 import { splitHands, resolveGesture } from './gestures/gestureMap.js';
+import { isThumbIndexPinch } from './gestures/fingerState.js';
 import { onLeftHandAction, resetLeftHand } from './gestures/pinch.js';
 import { createAirWriter } from './drawing/airWriter.js';
 import { drawShape } from './drawing/shapes.js';
@@ -48,6 +49,26 @@ let lastGesture = 'idle';
 let writeMode = false;
 let drawMode = false;
 let shapeStarted = false;
+let pinchCooldown = 0;
+
+// ── Toolbar gesture helpers ───────────────────────────────────────────────
+const toolbarEl = document.querySelector('.toolbar');
+
+function getPointerScreenPos(rightLandmarks) {
+  const rect = drawCanvas.getBoundingClientRect();
+  const tip = rightLandmarks[LANDMARKS.INDEX_TIP];
+  return {
+    x: rect.left + (1 - tip.x) * rect.width,
+    y: rect.top + tip.y * rect.height,
+  };
+}
+
+function clearToolbarHover() {
+  if (!toolbarEl) return;
+  for (const btn of toolbarEl.querySelectorAll('button.hover')) {
+    btn.classList.remove('hover');
+  }
+}
 
 // ── Canvas sizing ──────────────────────────────────────────────────────────
 function handleResize() {
@@ -194,6 +215,40 @@ function onHandResults(results) {
 
   // resolveGesture processes left hand internally and returns right hand action.
   const gesture = resolveGesture(hands, writeMode, drawMode);
+
+  // ── Toolbar gesture interaction ───────────────────────────────────────
+  if (pinchCooldown > 0) pinchCooldown--;
+
+  let overToolbar = false;
+  if (hands.rightLandmarks && toolbarEl) {
+    const pos = getPointerScreenPos(hands.rightLandmarks);
+    const tbRect = toolbarEl.getBoundingClientRect();
+    if (
+      pos.x >= tbRect.left && pos.x <= tbRect.right &&
+      pos.y >= tbRect.top && pos.y <= tbRect.bottom
+    ) {
+      overToolbar = true;
+      const el = document.elementFromPoint(pos.x, pos.y);
+      const btn = el && el.closest ? el.closest('button') : null;
+      clearToolbarHover();
+      if (btn && toolbarEl.contains(btn)) {
+        btn.classList.add('hover');
+        if (isThumbIndexPinch(hands.rightLandmarks) && pinchCooldown <= 0) {
+          btn.click();
+          pinchCooldown = 15;
+        }
+      }
+    }
+  }
+
+  if (overToolbar) {
+    // Skip draw/shape/erase — just render and return
+    renderDrawingCanvas(hands.rightLandmarks);
+    indicators.update({ gesture, handDetected, writeMode, drawMode });
+    return;
+  }
+
+  clearToolbarHover();
 
   if (gesture === 'draw' && writer.eraser) {
     // Eraser mode – remove strokes/shapes near the pointer

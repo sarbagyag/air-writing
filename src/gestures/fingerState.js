@@ -6,7 +6,7 @@
  * with a configurable margin to avoid jitter.
  */
 
-import { LANDMARKS, FINGER_UP_MARGIN } from '../config/constants.js';
+import { LANDMARKS, FINGER_UP_MARGIN, PINCH_THRESHOLD } from '../config/constants.js';
 
 /**
  * Check if the index finger is extended.
@@ -47,6 +47,24 @@ export function isPinkyUp(landmarks) {
  * @param {import('@mediapipe/hands').NormalizedLandmarkList} landmarks
  * @returns {number} 0–4
  */
+/**
+ * Check if the thumb tip and index tip are close enough for a "pinch".
+ *
+ * @param {import('@mediapipe/hands').NormalizedLandmarkList} landmarks
+ * @returns {boolean}
+ */
+export function isThumbIndexPinch(landmarks) {
+  if (!landmarks || landmarks.length === 0) return false;
+
+  const thumb = landmarks[LANDMARKS.THUMB_TIP];
+  const index = landmarks[LANDMARKS.INDEX_TIP];
+  if (!thumb || !index) return false;
+
+  const dx = thumb.x - index.x;
+  const dy = thumb.y - index.y;
+  return Math.sqrt(dx * dx + dy * dy) < PINCH_THRESHOLD;
+}
+
 export function countExtendedFingers(landmarks) {
   if (!landmarks || landmarks.length === 0) return 0;
 
