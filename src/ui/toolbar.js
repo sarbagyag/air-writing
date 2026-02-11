@@ -22,8 +22,9 @@ const SHAPE_BUTTONS = [
  * @param {() => void} opts.onUndo
  * @param {(type: string) => void} opts.onShapeSelect
  * @param {(n: number) => void} opts.onCellCountChange
+ * @param {(on: boolean) => void} opts.onEraserToggle
  */
-export function initToolbar({ onColorChange, onWidthChange, onClear, onUndo, onShapeSelect, onCellCountChange }) {
+export function initToolbar({ onColorChange, onWidthChange, onClear, onUndo, onShapeSelect, onCellCountChange, onEraserToggle, onRecordToggle }) {
   const toolbar = document.getElementById('toolbar');
   if (!toolbar) return;
 
@@ -101,6 +102,38 @@ export function initToolbar({ onColorChange, onWidthChange, onClear, onUndo, onS
   shapeGroup.appendChild(cellCountInput);
 
   toolbar.appendChild(shapeGroup);
+
+  // ── Eraser toggle ──────────────────────────────────────────────────────
+  const eraserGroup = document.createElement('div');
+  eraserGroup.className = 'toolbar-group';
+
+  const eraserBtn = document.createElement('button');
+  eraserBtn.className = 'eraser-btn';
+  eraserBtn.textContent = 'Eraser';
+  eraserBtn.setAttribute('aria-label', 'Toggle eraser');
+  eraserBtn.addEventListener('click', () => {
+    const active = eraserBtn.classList.toggle('active');
+    onEraserToggle(active);
+  });
+  eraserGroup.appendChild(eraserBtn);
+
+  toolbar.appendChild(eraserGroup);
+
+  // ── Record button ──────────────────────────────────────────────────────
+  const recordGroup = document.createElement('div');
+  recordGroup.className = 'toolbar-group';
+
+  const recordBtn = document.createElement('button');
+  recordBtn.className = 'record-btn';
+  recordBtn.textContent = 'Rec';
+  recordBtn.setAttribute('aria-label', 'Toggle recording');
+  recordBtn.addEventListener('click', () => {
+    const active = recordBtn.classList.toggle('active');
+    if (onRecordToggle) onRecordToggle(active);
+  });
+  recordGroup.appendChild(recordBtn);
+
+  toolbar.appendChild(recordGroup);
 
   // ── Action buttons ─────────────────────────────────────────────────────
   const actionGroup = document.createElement('div');

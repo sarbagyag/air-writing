@@ -25,6 +25,22 @@ export function isIndexFingerUp(landmarks) {
 }
 
 /**
+ * Check if the pinky finger is extended.
+ *
+ * @param {import('@mediapipe/hands').NormalizedLandmarkList} landmarks
+ * @returns {boolean}
+ */
+export function isPinkyUp(landmarks) {
+  if (!landmarks || landmarks.length === 0) return false;
+
+  const tip = landmarks[LANDMARKS.PINKY_TIP];
+  const pip = landmarks[LANDMARKS.PINKY_PIP];
+  if (!tip || !pip) return false;
+
+  return tip.y < pip.y - FINGER_UP_MARGIN;
+}
+
+/**
  * Count how many of the four main fingers (index, middle, ring, pinky)
  * are extended. Used to distinguish open palm from fist on the left hand.
  *

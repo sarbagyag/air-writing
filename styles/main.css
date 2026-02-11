@@ -252,6 +252,60 @@ html, body {
   border-color: rgba(139, 92, 246, 0.5);
 }
 
+/* Eraser button */
+.eraser-btn {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  color: #ccc;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.eraser-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.eraser-btn.active {
+  background: rgba(245, 166, 35, 0.25);
+  color: #f5a623;
+  border-color: rgba(245, 166, 35, 0.4);
+}
+
+/* Record button */
+.record-btn {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: transparent;
+  color: #ccc;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.record-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.record-btn.active {
+  background: rgba(233, 69, 96, 0.25);
+  color: #e94560;
+  border-color: rgba(233, 69, 96, 0.5);
+  animation: record-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes record-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(233, 69, 96, 0.4); }
+  50% { box-shadow: 0 0 8px 3px rgba(233, 69, 96, 0.3); }
+}
+
 /* Action buttons */
 .action-btn {
   padding: 0.35rem 0.8rem;

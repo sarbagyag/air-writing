@@ -6,7 +6,7 @@
  * Unified undo via a history array tracking insertion order.
  */
 
-import { DRAW, LANDMARKS, SHAPE_TYPES, DEFAULT_ARRAY_CELLS } from '../config/constants.js';
+import { DRAW, LANDMARKS, SHAPE_TYPES, DEFAULT_ARRAY_CELLS, ERASER_RADIUS } from '../config/constants.js';
 import { createSmoother } from './smoothing.js';
 
 /**
@@ -40,6 +40,7 @@ export function createAirWriter() {
   let lineWidth = DRAW.LINE_WIDTH;
   let selectedShapeType = SHAPE_TYPES.RECTANGLE;
   let arrayCellCount = DEFAULT_ARRAY_CELLS;
+  let eraserMode = false;
 
   const smoother = createSmoother();
 
@@ -144,6 +145,71 @@ export function createAirWriter() {
     /** Set the cell count for array box shapes. */
     setArrayCellCount(n) {
       arrayCellCount = Math.max(1, Math.floor(n));
+    },
+
+    /** Toggle eraser mode on/off. */
+    setEraserMode(on) {
+      eraserMode = on;
+    },
+
+    /** Whether eraser mode is active. */
+    get eraser() {
+      return eraserMode;
+    },
+
+    /**
+     * Erase any strokes or shapes that fall within ERASER_RADIUS of the
+     * given landmark position. Returns true if anything was removed.
+     */
+    eraseAt(landmarks, canvasW, canvasH) {
+      const pt = landmarkToCanvas(landmarks, canvasW, canvasH);
+      const r2 = ERASER_RADIUS * ERASER_RADIUS;
+      let erased = false;
+
+      // Check strokes – remove any stroke that has a point within radius.
+      for (let i = strokes.length - 1; i >= 0; i--) {
+        const stroke = strokes[i];
+        const hit = stroke.points.some((p) => {
+          const dx = p.x - pt.x;
+          const dy = p.y - pt.y;
+          return dx * dx + dy * dy < r2;
+        });
+        if (hit) {
+          strokes.splice(i, 1);
+          // Remove from history and re-index
+          history = history.filter((e) => !(e.kind === 'stroke' && e.index === i));
+          for (const e of history) {
+            if (e.kind === 'stroke' && e.index > i) e.index--;
+          }
+          erased = true;
+        }
+      }
+
+      // Check shapes – remove any shape whose bounding box is within radius.
+      for (let i = shapes.length - 1; i >= 0; i--) {
+        const s = shapes[i];
+        const minX = Math.min(s.start.x, s.end.x);
+        const maxX = Math.max(s.start.x, s.end.x);
+        const minY = Math.min(s.start.y, s.end.y);
+        const maxY = Math.max(s.start.y, s.end.y);
+
+        // Closest point on the shape's bounding box to the eraser center
+        const cx = Math.max(minX, Math.min(pt.x, maxX));
+        const cy = Math.max(minY, Math.min(pt.y, maxY));
+        const dx = cx - pt.x;
+        const dy = cy - pt.y;
+
+        if (dx * dx + dy * dy < r2) {
+          shapes.splice(i, 1);
+          history = history.filter((e) => !(e.kind === 'shape' && e.index === i));
+          for (const e of history) {
+            if (e.kind === 'shape' && e.index > i) e.index--;
+          }
+          erased = true;
+        }
+      }
+
+      return erased;
     },
 
     /** Begin a new shape at the current landmark position. */

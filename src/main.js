@@ -17,12 +17,14 @@ import {
   clearCanvas,
   drawStroke,
   drawPointer,
+  drawEraserPointer,
 } from './core/canvas.js';
 import { splitHands, resolveGesture } from './gestures/gestureMap.js';
 import { onLeftHandAction, resetLeftHand } from './gestures/pinch.js';
 import { createAirWriter } from './drawing/airWriter.js';
 import { drawShape } from './drawing/shapes.js';
 import { initToolbar } from './ui/toolbar.js';
+import { createRecorder } from './core/recorder.js';
 import { initIndicators } from './ui/indicators.js';
 import { LANDMARKS } from './config/constants.js';
 
@@ -40,6 +42,7 @@ const drawCtx = drawCanvas.getContext('2d');
 
 // ── State ──────────────────────────────────────────────────────────────────
 const writer = createAirWriter();
+const recorder = createRecorder(videoCanvas, drawCanvas, writer);
 const indicators = initIndicators();
 let lastGesture = 'idle';
 let writeMode = false;
@@ -103,6 +106,7 @@ initToolbar({
   onWidthChange: (w) => writer.setLineWidth(w),
   onShapeSelect: (type) => writer.setShapeType(type),
   onCellCountChange: (n) => writer.setArrayCellCount(n),
+  onEraserToggle: (on) => writer.setEraserMode(on),
   onClear: () => {
     writer.clear();
     clearCanvas(drawCtx, drawCanvas);
@@ -114,6 +118,13 @@ initToolbar({
   onUndo: () => {
     writer.undo();
     redrawAll();
+  },
+  onRecordToggle: (active) => {
+    if (active) {
+      recorder.startRecording();
+    } else {
+      recorder.stopRecording();
+    }
   },
 });
 
@@ -136,6 +147,9 @@ function renderPointer(rightLandmarks) {
   const x = (1 - tip.x) * rect.width;
   const y = tip.y * rect.height;
   drawPointer(drawCtx, x, y);
+  if (writer.eraser) {
+    drawEraserPointer(drawCtx, x, y);
+  }
 }
 
 // ── Render loop ────────────────────────────────────────────────────────────
@@ -164,6 +178,9 @@ function renderDrawingCanvas(rightLandmarks) {
     drawShape(drawCtx, preview);
   }
 
+  // Snapshot clean canvas for recording (before pointer/eraser)
+  recorder.renderRecordingFrame();
+
   // Always render pointer when right hand detected
   renderPointer(rightLandmarks);
 }
@@ -178,7 +195,11 @@ function onHandResults(results) {
   // resolveGesture processes left hand internally and returns right hand action.
   const gesture = resolveGesture(hands, writeMode, drawMode);
 
-  if (gesture === 'draw') {
+  if (gesture === 'draw' && writer.eraser) {
+    // Eraser mode – remove strokes/shapes near the pointer
+    const rect = drawCanvas.getBoundingClientRect();
+    writer.eraseAt(hands.rightLandmarks, rect.width, rect.height);
+  } else if (gesture === 'draw') {
     // Freehand drawing
     const rect = drawCanvas.getBoundingClientRect();
     writer.addPoint(hands.rightLandmarks, rect.width, rect.height);

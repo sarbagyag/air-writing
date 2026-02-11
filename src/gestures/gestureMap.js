@@ -9,7 +9,7 @@
  * by MediaPipe, and vice versa. We flip the labels here.
  */
 
-import { isIndexFingerUp } from './fingerState.js';
+import { isIndexFingerUp, isPinkyUp } from './fingerState.js';
 import { processLeftHand } from './pinch.js';
 
 /**
@@ -59,13 +59,13 @@ export function resolveGesture({ leftLandmarks, rightLandmarks }, writeMode, dra
   // Always process left hand state machine (handles toggle/clear internally).
   processLeftHand(leftLandmarks);
 
-  // Draw mode: right hand index up = shape action
-  if (drawMode && rightLandmarks && isIndexFingerUp(rightLandmarks)) {
+  // Draw mode: right hand pinky up = shape action
+  if (drawMode && rightLandmarks && isPinkyUp(rightLandmarks)) {
     return 'shape';
   }
 
-  // Write mode: right hand index up = freehand draw
-  if (writeMode && rightLandmarks && isIndexFingerUp(rightLandmarks)) {
+  // Write mode: right hand pinky up = freehand draw
+  if (writeMode && rightLandmarks && isPinkyUp(rightLandmarks)) {
     return 'draw';
   }
 

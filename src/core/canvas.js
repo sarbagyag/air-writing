@@ -6,7 +6,7 @@
  *   2. **Drawing canvas** – transparent overlay where air-writing strokes appear.
  */
 
-import { POINTER } from '../config/constants.js';
+import { POINTER, ERASER_RADIUS } from '../config/constants.js';
 
 /**
  * Resize a canvas to match its CSS pixel size (accounts for devicePixelRatio).
@@ -100,5 +100,20 @@ export function drawPointer(ctx, x, y) {
   ctx.arc(x, y, POINTER.RADIUS, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draw an eraser-style pointer (hollow circle showing erase radius).
+ */
+export function drawEraserPointer(ctx, x, y) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(245, 166, 35, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.arc(x, y, ERASER_RADIUS, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
   ctx.restore();
 }

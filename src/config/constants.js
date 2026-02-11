@@ -45,6 +45,12 @@ export const LANDMARKS = {
 export const FINGER_UP_MARGIN = 0.02;
 
 /**
+ * Maximum normalised distance between thumb tip and index tip
+ * to count as a "pinch" on the right (drawing) hand.
+ */
+export const PINCH_THRESHOLD = 0.06;
+
+/**
  * Minimum number of fingers that must be extended on the left hand
  * for it to count as "open". 3+ fingers open = open palm.
  */
@@ -58,7 +64,7 @@ export const LEFT_HAND_CONFIRM_FRAMES = 6;
 
 // ── Drawing ────────────────────────────────────────────────────────────────
 export const DRAW = {
-  COLOR: '#1a1a2e',
+  COLOR: '#ffffff',
   LINE_WIDTH: 4,
   /** Number of past points used for moving-average smoothing. */
   SMOOTHING_WINDOW: 5,
@@ -87,13 +93,16 @@ export const POINTER = {
 
 // ── UI ─────────────────────────────────────────────────────────────────────
 export const COLORS = [
-  '#1a1a2e',
+  '#ffffff',
   '#e94560',
   '#0f3460',
   '#16c79a',
   '#f5a623',
   '#8b5cf6',
-  '#ffffff',
+  '#1a1a2e',
 ];
 
 export const LINE_WIDTHS = [2, 4, 6, 10];
+
+/** Radius (in canvas pixels) around the pointer used for erasing. */
+export const ERASER_RADIUS = 20;
